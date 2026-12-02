@@ -22,11 +22,10 @@
     .grid-sensor { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
     .grid-aktuator { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     @media (max-width: 600px) { .grid-sensor, .grid-aktuator { grid-template-columns: 1fr; } }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-    .card-label { font-size: 0.82rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 22px 18px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .card-label { font-size: 0.82rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
     .card-value { font-size: 2rem; font-weight: 700; color: #f8fafc; }
-    .card-sub { font-size: 0.78rem; color: #64748b; margin-top: 6px; }
-    .status-pill { display: inline-block; padding: 8px 18px; border-radius: 10px; font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+    .status-pill { display: inline-block; padding: 8px 20px; border-radius: 10px; font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
     .st-on { background: #16a34a; color: #ffffff; }
     .st-off { background: #334155; color: #94a3b8; }
     .st-hold { background: #d97706; color: #ffffff; }
@@ -57,7 +56,6 @@
         <div class="card">
           <div class="card-label">Mode Cahaya (LDR)</div>
           <div id="val-mode" class="status-pill st-off">--</div>
-          <div class="card-sub">Otomatis dari Sensor LDR</div>
         </div>
         <div class="card">
           <div class="card-label">Suhu Udara</div>
@@ -73,17 +71,14 @@
         <div class="card">
           <div class="card-label">2 Kipas Ventilasi</div>
           <div id="st-kipas" class="status-pill st-off">OFF</div>
-          <div class="card-sub">Relay Channel 1 (Prioritas)</div>
         </div>
         <div class="card">
           <div class="card-label">Fogger Ultrasonic</div>
           <div id="st-fogger" class="status-pill st-off">OFF</div>
-          <div class="card-sub">Relay Channel 2 (HLD = Tertahan)</div>
         </div>
         <div class="card">
           <div class="card-label">Alarm Suhu Malam</div>
           <div id="st-alarm" class="status-pill st-off">OFF</div>
-          <div class="card-sub">Buzzer Aktif Mode Malam</div>
         </div>
       </div>
     </div>
