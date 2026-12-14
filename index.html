@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Monitoring Smart Greenhouse (EMQX Cloud)</title>
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; justify-content: center; padding: 20px; }
     .container { width: 100%; max-width: 720px; }
-    header { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 18px 22px; border-radius: 14px; margin-bottom: 18px; border: 1px solid #334155; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #1e293b; padding: 18px 22px; border-radius: 14px; margin-bottom: 18px; border: 1px solid #334155; }
     header h1 { font-size: 1.25rem; color: #38bdf8; }
     .badge { padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
     .conn-ok { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
@@ -58,7 +58,7 @@
     </div>
 
     <div id="sensor-alert" class="alert-box">
-      PERINGATAN: Sensor DHT11 gagal terbaca di ESP32! Periksa kabel GPIO 4.
+      PERINGATAN: Sensor DHT22 gagal terbaca di ESP32! Periksa kabel GPIO 4.
     </div>
 
     <div id="dashboard-panels" class="panels">
@@ -74,7 +74,7 @@
         </div>
         <div class="card">
           <div class="card-label">Kelembaban</div>
-          <div id="val-lembab" class="card-value">-- %</div>
+          <div id="val-lembab" class="card-value">--.- %</div>
         </div>
       </div>
 
@@ -110,29 +110,43 @@
 
   <script>
     const BROKER_URL   = "wss://iaa1a1da.ala.asia-southeast1.emqxsl.com:8084/mqtt";
-    const MQTT_USER    = "GREENHOUSE";
-    const MQTT_PASS    = "123456789";
+    // Disamakan sementara dengan akun di kode ESP32 agar langsung terhubung.
+    // Jika nanti sudah membuat akun khusus web dengan ACL terbatas, ganti kedua nilai ini.
+    const MQTT_USER    = "ESP32_GREENHOUSE";
+    const MQTT_PASS    = "tanyayangbuat";
     const TOPIC_DATA   = "smartgreenhouse/project01/data";
     const TOPIC_STATUS = "smartgreenhouse/project01/status";
     const TOPIC_CMD    = "smartgreenhouse/project01/cmd";
 
-    const connBadge    = document.getElementById("conn-badge");
-    const offlineAlert = document.getElementById("offline-alert");
-    const sensorAlert  = document.getElementById("sensor-alert");
-    const panels       = document.getElementById("dashboard-panels");
-    const valMode      = document.getElementById("val-mode");
-    const valSuhu      = document.getElementById("val-suhu");
-    const valLembab    = document.getElementById("val-lembab");
-    const stKipas      = document.getElementById("st-kipas");
-    const subKipas     = document.getElementById("sub-kipas");
-    const stFogger     = document.getElementById("st-fogger");
-    const subFogger    = document.getElementById("sub-fogger");
-    const stAlarm      = document.getElementById("st-alarm");
-    const lastUpdate   = document.getElementById("last-update");
+    const connBadge     = document.getElementById("conn-badge");
+    const offlineAlert  = document.getElementById("offline-alert");
+    const sensorAlert   = document.getElementById("sensor-alert");
+    const panels        = document.getElementById("dashboard-panels");
+    const valMode       = document.getElementById("val-mode");
+    const valSuhu       = document.getElementById("val-suhu");
+    const valLembab     = document.getElementById("val-lembab");
+    const stKipas       = document.getElementById("st-kipas");
+    const subKipas      = document.getElementById("sub-kipas");
+    const stFogger      = document.getElementById("st-fogger");
+    const subFogger     = document.getElementById("sub-fogger");
+    const stAlarm       = document.getElementById("st-alarm");
+    const lastUpdate    = document.getElementById("last-update");
     const tombolKontrol = document.querySelectorAll(".btn-ctrl");
 
     let statusESP = null;
     let sensorSedangError = false;
+    let waktuDataTerakhir = null;
+
+    function parseAngkaValid(nilai) {
+      if (typeof nilai === "number") {
+        return Number.isFinite(nilai) ? nilai : null;
+      }
+      if (typeof nilai === "string" && nilai.trim() !== "") {
+        const hasil = Number(nilai);
+        return Number.isFinite(hasil) ? hasil : null;
+      }
+      return null;
+    }
 
     function perbaruiStatusTombol() {
       const bolehKontrol = (client && client.connected && statusESP === "online" && !sensorSedangError);
@@ -141,8 +155,46 @@
       });
     }
 
+    function perbaruiTampilanStatusESP() {
+      if (statusESP === "online") {
+        connBadge.textContent = "ESP32 Online";
+        connBadge.className = "badge conn-ok";
+        offlineAlert.style.display = "none";
+        panels.classList.remove("is-offline");
+      } else if (statusESP === "offline") {
+        connBadge.textContent = "ESP32 Offline";
+        connBadge.className = "badge conn-err";
+        offlineAlert.style.display = "block";
+        panels.classList.add("is-offline");
+      } else {
+        connBadge.textContent = "Menunggu ESP32...";
+        connBadge.className = "badge conn-wait";
+        offlineAlert.style.display = "none";
+        panels.classList.remove("is-offline");
+      }
+    }
+
+    function perbaruiTeksFooter() {
+      if (!waktuDataTerakhir) {
+        lastUpdate.textContent = statusESP === "offline"
+          ? "ESP32 sedang offline dan belum ada data tersimpan."
+          : "Menunggu data pertama dari ESP32...";
+        return;
+      }
+
+      if (sensorSedangError) {
+        lastUpdate.textContent = "Sensor Error (Aktuator dimatikan) pukul " + waktuDataTerakhir;
+        return;
+      }
+
+      lastUpdate.textContent = (statusESP === "offline"
+        ? "Data terakhir sebelum offline diterima pukul "
+        : "Data real-time diperbarui pukul ") + waktuDataTerakhir;
+    }
+
     function kirimPerintah(target, aksi) {
-      if (!client || !client.connected || statusESP !== "online") return;
+      if (!client || !client.connected || statusESP !== "online" || sensorSedangError) return;
+      if (!["kipas", "fogger"].includes(target) || !["ON", "OFF"].includes(aksi)) return;
       const payload = JSON.stringify({ target: target, aksi: aksi });
       client.publish(TOPIC_CMD, payload, { qos: 0, retain: false });
     }
@@ -151,7 +203,7 @@
       valMode.textContent = "--";
       valMode.className = "status-pill st-off";
       valSuhu.textContent = "--.- °C";
-      valLembab.textContent = "-- %";
+      valLembab.textContent = "--.- %";
 
       stKipas.textContent = "OFF";
       stKipas.className = "status-pill st-off";
@@ -168,7 +220,7 @@
     }
 
     const client = mqtt.connect(BROKER_URL, {
-      clientId: "WebGH-" + Math.random().toString(16).substr(2, 8),
+      clientId: "WebGH-" + Math.random().toString(16).slice(2, 10),
       username: MQTT_USER,
       password: MQTT_PASS,
       clean: true,
@@ -176,10 +228,7 @@
     });
 
     client.on("connect", () => {
-      if (statusESP === null) {
-        connBadge.textContent = "Menunggu ESP32...";
-        connBadge.className = "badge conn-wait";
-      }
+      perbaruiTampilanStatusESP();
       client.subscribe([TOPIC_DATA, TOPIC_STATUS]);
       perbaruiStatusTombol();
     });
@@ -206,33 +255,28 @@
       const teks = message.toString().trim();
 
       if (topic === TOPIC_STATUS) {
-        statusESP = teks;
-        if (teks === "online") {
-          connBadge.textContent = "ESP32 Online";
-          connBadge.className = "badge conn-ok";
-          offlineAlert.style.display = "none";
-          panels.classList.remove("is-offline");
-        } else {
-          connBadge.textContent = "ESP32 Offline";
-          connBadge.className = "badge conn-err";
-          offlineAlert.style.display = "block";
-          panels.classList.add("is-offline");
-        }
+        statusESP = teks === "online" ? "online" : "offline";
+        perbaruiTampilanStatusESP();
         perbaruiStatusTombol();
+        perbaruiTeksFooter();
         return;
       }
 
       if (topic === TOPIC_DATA) {
         try {
           const data = JSON.parse(teks);
-          const waktu = new Date().toLocaleTimeString("id-ID");
+          if (data === null || typeof data !== "object" || Array.isArray(data)) {
+            return;
+          }
 
-          if (data.error) {
+          waktuDataTerakhir = new Date().toLocaleTimeString("id-ID");
+
+          if (data.error === true) {
             sensorSedangError = true;
             sensorAlert.style.display = "block";
             resetTampilanError();
             perbaruiStatusTombol();
-            lastUpdate.textContent = "Sensor Error (Aktuator dimatikan) pukul " + waktu;
+            perbaruiTeksFooter();
             return;
           }
 
@@ -240,15 +284,23 @@
           sensorAlert.style.display = "none";
           perbaruiStatusTombol();
 
-          valMode.textContent = data.mode;
-          valMode.className = "status-pill " + (data.mode === "MALAM" ? "st-malam" : "st-siang");
+          if (data.mode === "MALAM" || data.mode === "SIANG") {
+            valMode.textContent = data.mode;
+            valMode.className = "status-pill " + (data.mode === "MALAM" ? "st-malam" : "st-siang");
+          } else {
+            valMode.textContent = "--";
+            valMode.className = "status-pill st-off";
+          }
 
-          valSuhu.textContent = Number(data.suhu).toFixed(1) + " °C";
-          valLembab.textContent = Number(data.lembab).toFixed(0) + " %";
+          const suhu = parseAngkaValid(data.suhu);
+          const lembab = parseAngkaValid(data.lembab);
+          valSuhu.textContent = suhu !== null ? suhu.toFixed(1) + " °C" : "--.- °C";
+          valLembab.textContent = lembab !== null ? lembab.toFixed(1) + " %" : "--.- %";
 
-          stKipas.textContent = data.kipas;
-          stKipas.className = "status-pill " + (data.kipas === "ON" ? "st-on" : "st-off");
-          if (data.ovKipas) {
+          const statusKipas = data.kipas === "ON" ? "ON" : "OFF";
+          stKipas.textContent = statusKipas;
+          stKipas.className = "status-pill " + (statusKipas === "ON" ? "st-on" : "st-off");
+          if (data.ovKipas === true) {
             subKipas.textContent = "Override Manual (5 dtk)";
             subKipas.classList.add("is-override");
           } else {
@@ -256,12 +308,18 @@
             subKipas.classList.remove("is-override");
           }
 
-          stFogger.textContent = data.fogger === "HLD" ? "HOLD" : data.fogger;
-          if (data.fogger === "ON") stFogger.className = "status-pill st-on";
-          else if (data.fogger === "HLD") stFogger.className = "status-pill st-hold";
-          else stFogger.className = "status-pill st-off";
+          if (data.fogger === "ON") {
+            stFogger.textContent = "ON";
+            stFogger.className = "status-pill st-on";
+          } else if (data.fogger === "HLD") {
+            stFogger.textContent = "HOLD";
+            stFogger.className = "status-pill st-hold";
+          } else {
+            stFogger.textContent = "OFF";
+            stFogger.className = "status-pill st-off";
+          }
 
-          if (data.ovFogger) {
+          if (data.ovFogger === true) {
             subFogger.textContent = "Override Manual (5 dtk)";
             subFogger.classList.add("is-override");
           } else {
@@ -269,12 +327,11 @@
             subFogger.classList.remove("is-override");
           }
 
-          stAlarm.textContent = data.alarm;
-          stAlarm.className = "status-pill " + (data.alarm === "ON" ? "st-alarm" : "st-off");
+          const statusAlarm = data.alarm === "ON" ? "ON" : "OFF";
+          stAlarm.textContent = statusAlarm;
+          stAlarm.className = "status-pill " + (statusAlarm === "ON" ? "st-alarm" : "st-off");
 
-          lastUpdate.textContent = (statusESP === "offline"
-            ? "Data terakhir sebelum offline diterima pukul "
-            : "Data real-time diperbarui pukul ") + waktu;
+          perbaruiTeksFooter();
         } catch (e) {
           console.error("Format JSON tidak valid:", e);
         }
