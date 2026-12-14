@@ -20,8 +20,9 @@
     .panels { transition: opacity 0.25s ease; }
     .panels.is-offline { opacity: 0.55; }
     .grid-sensor { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
-    .grid-aktuator { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    @media (max-width: 600px) { .grid-sensor, .grid-aktuator { grid-template-columns: 1fr; } }
+    .grid-aktuator { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    .grid-config { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 12px; }
+    @media (max-width: 600px) { .grid-sensor, .grid-aktuator, .grid-config { grid-template-columns: 1fr; } }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; }
     .card-label { font-size: 0.82rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
     .card-value { font-size: 2rem; font-weight: 700; color: #f8fafc; }
@@ -42,6 +43,26 @@
     .btn-on:hover:not(:disabled) { background: #4ade80; }
     .btn-off { background: #ef4444; color: #ffffff; }
     .btn-off:hover:not(:disabled) { background: #f87171; }
+    .config-card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px; }
+    .config-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .config-title { font-size: 0.9rem; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px; }
+    .config-hint { font-size: 0.76rem; color: #94a3b8; }
+    .cfg-group { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
+    .cfg-group-title { font-size: 0.78rem; font-weight: 700; color: #cbd5e1; margin-bottom: 10px; }
+    .cfg-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; text-align: left; }
+    .cfg-field:last-child { margin-bottom: 0; }
+    .cfg-field label { font-size: 0.74rem; color: #94a3b8; }
+    .cfg-input { width: 100%; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 7px; padding: 7px 9px; font-size: 0.9rem; font-weight: 600; }
+    .cfg-input:focus { outline: none; border-color: #38bdf8; }
+    .cfg-input:disabled { opacity: 0.45; cursor: not-allowed; }
+    .cfg-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+    .cfg-status { font-size: 0.8rem; color: #94a3b8; }
+    .cfg-status.ok { color: #4ade80; }
+    .cfg-status.warn { color: #fbbf24; }
+    .cfg-status.err { color: #f87171; }
+    .btn-save { padding: 9px 18px; border: none; border-radius: 8px; background: #0284c7; color: #ffffff; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+    .btn-save:hover:not(:disabled) { background: #38bdf8; color: #0f172a; }
+    .btn-save:disabled { opacity: 0.35; cursor: not-allowed; }
     @keyframes blink { 50% { opacity: 0.45; } }
     footer { text-align: center; font-size: 0.78rem; color: #64748b; margin-top: 20px; }
   </style>
@@ -105,18 +126,69 @@
       </div>
     </div>
 
+    <form id="config-form" class="config-card">
+      <div class="config-head">
+        <span class="config-title">Pengaturan Batas Suhu &amp; Kelembaban</span>
+        <span class="config-hint">Disimpan ke memori flash ESP32</span>
+      </div>
+
+      <div class="grid-config">
+        <div class="cfg-group">
+          <div class="cfg-group-title">Kipas Siang (°C)</div>
+          <div class="cfg-field">
+            <label for="cfg-k-on">Batas ON (suhu &gt;)</label>
+            <input id="cfg-k-on" class="cfg-input" type="number" step="0.1" min="-40" max="80" required disabled />
+          </div>
+          <div class="cfg-field">
+            <label for="cfg-k-off">Batas OFF (suhu &lt;)</label>
+            <input id="cfg-k-off" class="cfg-input" type="number" step="0.1" min="-40" max="80" required disabled />
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-group-title">Fogger Siang (%)</div>
+          <div class="cfg-field">
+            <label for="cfg-f-on">Batas ON (lembab &lt;)</label>
+            <input id="cfg-f-on" class="cfg-input" type="number" step="0.1" min="0" max="100" required disabled />
+          </div>
+          <div class="cfg-field">
+            <label for="cfg-f-off">Batas OFF (lembab &gt;)</label>
+            <input id="cfg-f-off" class="cfg-input" type="number" step="0.1" min="0" max="100" required disabled />
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-group-title">Alarm Malam (°C)</div>
+          <div class="cfg-field">
+            <label for="cfg-a-on">Batas ON (suhu &gt;)</label>
+            <input id="cfg-a-on" class="cfg-input" type="number" step="0.1" min="-40" max="80" required disabled />
+          </div>
+          <div class="cfg-field">
+            <label for="cfg-a-off">Batas OFF (suhu &lt;)</label>
+            <input id="cfg-a-off" class="cfg-input" type="number" step="0.1" min="-40" max="80" required disabled />
+          </div>
+        </div>
+      </div>
+
+      <div class="cfg-actions">
+        <span id="cfg-status" class="cfg-status">Menunggu sinkronisasi batas dari ESP32...</span>
+        <button id="btn-save-cfg" class="btn-save" type="submit" disabled>Simpan Batas ke ESP32</button>
+      </div>
+    </form>
+
     <footer id="last-update">Menunggu data pertama dari ESP32...</footer>
   </div>
 
   <script>
     const BROKER_URL   = "wss://iaa1a1da.ala.asia-southeast1.emqxsl.com:8084/mqtt";
     // Disamakan sementara dengan akun di kode ESP32 agar langsung terhubung.
-    // Jika nanti sudah membuat akun khusus web dengan ACL terbatas, ganti kedua nilai ini.
+    // Jika nanti memisahkan akun web, beri ACL publish ke topik cmd dan config.
     const MQTT_USER    = "ESP32_GREENHOUSE";
     const MQTT_PASS    = "tanyayangbuat";
     const TOPIC_DATA   = "smartgreenhouse/project01/data";
     const TOPIC_STATUS = "smartgreenhouse/project01/status";
     const TOPIC_CMD    = "smartgreenhouse/project01/cmd";
+    const TOPIC_CONFIG = "smartgreenhouse/project01/config";
 
     const connBadge     = document.getElementById("conn-badge");
     const offlineAlert  = document.getElementById("offline-alert");
@@ -133,9 +205,23 @@
     const lastUpdate    = document.getElementById("last-update");
     const tombolKontrol = document.querySelectorAll(".btn-ctrl");
 
+    const configForm = document.getElementById("config-form");
+    const cfgKOn     = document.getElementById("cfg-k-on");
+    const cfgKOff    = document.getElementById("cfg-k-off");
+    const cfgFOn     = document.getElementById("cfg-f-on");
+    const cfgFOff    = document.getElementById("cfg-f-off");
+    const cfgAOn     = document.getElementById("cfg-a-on");
+    const cfgAOff    = document.getElementById("cfg-a-off");
+    const cfgStatus  = document.getElementById("cfg-status");
+    const btnSaveCfg = document.getElementById("btn-save-cfg");
+    const cfgInputs  = document.querySelectorAll(".cfg-input");
+
     let statusESP = null;
     let sensorSedangError = false;
     let waktuDataTerakhir = null;
+    let formCfgSudahDiisi = false;
+    let formCfgSedangDiedit = false;
+    let menungguKonfirmasiCfg = false;
 
     function parseAngkaValid(nilai) {
       if (typeof nilai === "number") {
@@ -148,12 +234,110 @@
       return null;
     }
 
+    function setPesanKonfig(teks, kelas) {
+      cfgStatus.textContent = teks;
+      cfgStatus.className = "cfg-status" + (kelas ? " " + kelas : "");
+    }
+
     function perbaruiStatusTombol() {
-      const bolehKontrol = (client && client.connected && statusESP === "online" && !sensorSedangError);
+      const espSiap = (client && client.connected && statusESP === "online");
+      const bolehKontrol = espSiap && !sensorSedangError;
       tombolKontrol.forEach(btn => {
         btn.disabled = !bolehKontrol;
       });
+      cfgInputs.forEach(inp => {
+        inp.disabled = !espSiap;
+      });
+      btnSaveCfg.disabled = !espSiap;
     }
+
+    function sinkronFormKonfig(cfg) {
+      if (!cfg || typeof cfg !== "object") return;
+      const kOn  = parseAngkaValid(cfg.kOn);
+      const kOff = parseAngkaValid(cfg.kOff);
+      const fOn  = parseAngkaValid(cfg.fOn);
+      const fOff = parseAngkaValid(cfg.fOff);
+      const aOn  = parseAngkaValid(cfg.aOn);
+      const aOff = parseAngkaValid(cfg.aOff);
+      if ([kOn, kOff, fOn, fOff, aOn, aOff].some(v => v === null)) return;
+
+      if (!formCfgSudahDiisi || !formCfgSedangDiedit) {
+        cfgKOn.value  = kOn.toFixed(1);
+        cfgKOff.value = kOff.toFixed(1);
+        cfgFOn.value  = fOn.toFixed(1);
+        cfgFOff.value = fOff.toFixed(1);
+        cfgAOn.value  = aOn.toFixed(1);
+        cfgAOff.value = aOff.toFixed(1);
+        formCfgSudahDiisi = true;
+
+        if (menungguKonfirmasiCfg) {
+          menungguKonfirmasiCfg = false;
+          setPesanKonfig("Tersimpan di ESP32 dan aktif sekarang.", "ok");
+        } else if (!formCfgSedangDiedit) {
+          setPesanKonfig("Tersinkron dengan batas aktif di ESP32.", "");
+        }
+      }
+    }
+
+    cfgInputs.forEach(inp => {
+      inp.addEventListener("input", () => {
+        formCfgSedangDiedit = true;
+        menungguKonfirmasiCfg = false;
+        setPesanKonfig("Ada perubahan belum disimpan.", "warn");
+      });
+    });
+
+    configForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!client || !client.connected || statusESP !== "online") return;
+
+      const kOn  = parseAngkaValid(cfgKOn.value);
+      const kOff = parseAngkaValid(cfgKOff.value);
+      const fOn  = parseAngkaValid(cfgFOn.value);
+      const fOff = parseAngkaValid(cfgFOff.value);
+      const aOn  = parseAngkaValid(cfgAOn.value);
+      const aOff = parseAngkaValid(cfgAOff.value);
+
+      if ([kOn, kOff, fOn, fOff, aOn, aOff].some(v => v === null)) {
+        setPesanKonfig("Semua kolom batas wajib berupa angka.", "err");
+        return;
+      }
+      if (kOn < -40 || kOn > 80 || kOff < -40 || kOff > 80 ||
+          aOn < -40 || aOn > 80 || aOff < -40 || aOff > 80) {
+        setPesanKonfig("Batas suhu DHT22 harus antara -40.0 sampai 80.0 °C.", "err");
+        return;
+      }
+      if (fOn < 0 || fOn > 100 || fOff < 0 || fOff > 100) {
+        setPesanKonfig("Batas kelembaban harus antara 0.0 sampai 100.0 %.", "err");
+        return;
+      }
+      if (!(kOn > kOff)) {
+        setPesanKonfig("Kipas: Batas ON harus lebih besar dari Batas OFF.", "err");
+        return;
+      }
+      if (!(fOff > fOn)) {
+        setPesanKonfig("Fogger: Batas OFF harus lebih besar dari Batas ON.", "err");
+        return;
+      }
+      if (!(aOn > aOff)) {
+        setPesanKonfig("Alarm Malam: Batas ON harus lebih besar dari Batas OFF.", "err");
+        return;
+      }
+
+      const payload = JSON.stringify({
+        kOn: Number(kOn.toFixed(1)),
+        kOff: Number(kOff.toFixed(1)),
+        fOn: Number(fOn.toFixed(1)),
+        fOff: Number(fOff.toFixed(1)),
+        aOn: Number(aOn.toFixed(1)),
+        aOff: Number(aOff.toFixed(1))
+      });
+
+      formCfgSedangDiedit = false;
+      menungguKonfirmasiCfg = true;
+      setPesanKonfig("Mengirim batas baru ke ESP32...", "warn");
+      client.publish(TOPIC_CONFIG, payload, { qos: 0, retain: false });
+    });
 
     function perbaruiTampilanStatusESP() {
       if (statusESP === "online") {
@@ -270,6 +454,7 @@
           }
 
           waktuDataTerakhir = new Date().toLocaleTimeString("id-ID");
+          sinkronFormKonfig(data.cfg);
 
           if (data.error === true) {
             sensorSedangError = true;
