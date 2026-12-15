@@ -28,6 +28,7 @@
     .card-value { font-size: 2rem; font-weight: 700; color: #f8fafc; }
     .card-sub { font-size: 0.78rem; color: #64748b; margin-top: 6px; }
     .card-sub.is-override { color: #fbbf24; font-weight: 600; }
+    .card-limit { margin-top: 8px; padding: 4px 10px; border-radius: 6px; background: #0f172a; border: 1px solid #334155; font-size: 0.74rem; font-weight: 600; color: #7dd3fc; line-height: 1.4; }
     .status-pill { display: inline-block; padding: 8px 18px; border-radius: 10px; font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
     .st-on { background: #16a34a; color: #ffffff; }
     .st-off { background: #334155; color: #94a3b8; }
@@ -47,8 +48,12 @@
     .config-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
     .config-title { font-size: 0.9rem; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px; }
     .config-hint { font-size: 0.76rem; color: #94a3b8; }
+    .active-cfg-banner { margin-top: 10px; padding: 9px 12px; border-radius: 9px; background: rgba(2, 132, 199, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; font-size: 0.78rem; line-height: 1.5; }
+    .active-cfg-banner strong { color: #38bdf8; }
     .cfg-group { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
-    .cfg-group-title { font-size: 0.78rem; font-weight: 700; color: #cbd5e1; margin-bottom: 10px; }
+    .cfg-group-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .cfg-group-title { font-size: 0.78rem; font-weight: 700; color: #cbd5e1; }
+    .cfg-active-pill { font-size: 0.7rem; font-weight: 600; color: #4ade80; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.35); padding: 2px 7px; border-radius: 999px; }
     .cfg-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; text-align: left; }
     .cfg-field:last-child { margin-bottom: 0; }
     .cfg-field label { font-size: 0.74rem; color: #94a3b8; }
@@ -56,10 +61,14 @@
     .cfg-input:focus { outline: none; border-color: #38bdf8; }
     .cfg-input:disabled { opacity: 0.45; cursor: not-allowed; }
     .cfg-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+    .cfg-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
     .cfg-status { font-size: 0.8rem; color: #94a3b8; }
     .cfg-status.ok { color: #4ade80; }
     .cfg-status.warn { color: #fbbf24; }
     .cfg-status.err { color: #f87171; }
+    .btn-reset { padding: 9px 14px; border: 1px solid #475569; border-radius: 8px; background: #334155; color: #e2e8f0; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .btn-reset:hover:not(:disabled) { background: #475569; }
+    .btn-reset:disabled { opacity: 0.35; cursor: not-allowed; }
     .btn-save { padding: 9px 18px; border: none; border-radius: 8px; background: #0284c7; color: #ffffff; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
     .btn-save:hover:not(:disabled) { background: #38bdf8; color: #0f172a; }
     .btn-save:disabled { opacity: 0.35; cursor: not-allowed; }
@@ -104,6 +113,7 @@
           <div class="card-label">2 Kipas Ventilasi</div>
           <div id="st-kipas" class="status-pill st-off">OFF</div>
           <div id="sub-kipas" class="card-sub">Relay Ch 1 (Otomatis)</div>
+          <div id="limit-kipas" class="card-limit">Batas: ON &gt; --.- °C | OFF &lt; --.- °C</div>
           <div class="btn-group">
             <button class="btn-ctrl btn-on" onclick="kirimPerintah('kipas', 'ON')" disabled>ON</button>
             <button class="btn-ctrl btn-off" onclick="kirimPerintah('kipas', 'OFF')" disabled>OFF</button>
@@ -113,6 +123,7 @@
           <div class="card-label">Fogger Ultrasonic</div>
           <div id="st-fogger" class="status-pill st-off">OFF</div>
           <div id="sub-fogger" class="card-sub">Relay Ch 2 (Otomatis)</div>
+          <div id="limit-fogger" class="card-limit">Batas: ON &lt; --.- % | OFF &gt; --.- %</div>
           <div class="btn-group">
             <button class="btn-ctrl btn-on" onclick="kirimPerintah('fogger', 'ON')" disabled>ON</button>
             <button class="btn-ctrl btn-off" onclick="kirimPerintah('fogger', 'OFF')" disabled>OFF</button>
@@ -122,6 +133,7 @@
           <div class="card-label">Alarm Suhu Malam</div>
           <div id="st-alarm" class="status-pill st-off">OFF</div>
           <div class="card-sub">Buzzer Aktif Mode Malam</div>
+          <div id="limit-alarm" class="card-limit">Batas: ON &gt; --.- °C | OFF &lt; --.- °C</div>
         </div>
       </div>
     </div>
@@ -129,12 +141,19 @@
     <form id="config-form" class="config-card">
       <div class="config-head">
         <span class="config-title">Pengaturan Batas Suhu &amp; Kelembaban</span>
-        <span class="config-hint">Disimpan ke memori flash ESP32</span>
+        <span class="config-hint">Histeresis minimal: 0.5 °C suhu / 1.0 % lembab</span>
+      </div>
+
+      <div id="active-cfg-banner" class="active-cfg-banner">
+        <strong>Batas ON/OFF Terbaru:</strong> Menunggu data aktif dari ESP32...
       </div>
 
       <div class="grid-config">
         <div class="cfg-group">
-          <div class="cfg-group-title">Kipas Siang (°C)</div>
+          <div class="cfg-group-head">
+            <span class="cfg-group-title">Kipas Siang (°C)</span>
+            <span id="aktif-k-badge" class="cfg-active-pill">Aktif: --</span>
+          </div>
           <div class="cfg-field">
             <label for="cfg-k-on">Batas ON (suhu &gt;)</label>
             <input id="cfg-k-on" class="cfg-input" type="number" step="0.1" min="-40" max="80" required disabled />
@@ -146,7 +165,10 @@
         </div>
 
         <div class="cfg-group">
-          <div class="cfg-group-title">Fogger Siang (%)</div>
+          <div class="cfg-group-head">
+            <span class="cfg-group-title">Fogger Siang (%)</span>
+            <span id="aktif-f-badge" class="cfg-active-pill">Aktif: --</span>
+          </div>
           <div class="cfg-field">
             <label for="cfg-f-on">Batas ON (lembab &lt;)</label>
             <input id="cfg-f-on" class="cfg-input" type="number" step="0.1" min="0" max="100" required disabled />
@@ -158,7 +180,10 @@
         </div>
 
         <div class="cfg-group">
-          <div class="cfg-group-title">Alarm Malam (°C)</div>
+          <div class="cfg-group-head">
+            <span class="cfg-group-title">Alarm Malam (°C)</span>
+            <span id="aktif-a-badge" class="cfg-active-pill">Aktif: --</span>
+          </div>
           <div class="cfg-field">
             <label for="cfg-a-on">Batas ON (suhu &gt;)</label>
             <input id="cfg-a-on" class="cfg-input" type="number" step="0.1" min="-40" max="80" required disabled />
@@ -172,7 +197,10 @@
 
       <div class="cfg-actions">
         <span id="cfg-status" class="cfg-status">Menunggu sinkronisasi batas dari ESP32...</span>
-        <button id="btn-save-cfg" class="btn-save" type="submit" disabled>Simpan Batas ke ESP32</button>
+        <div class="cfg-buttons">
+          <button id="btn-reset-cfg" class="btn-reset" type="button" disabled>Reset ke Default</button>
+          <button id="btn-save-cfg" class="btn-save" type="submit" disabled>Simpan Batas ke ESP32</button>
+        </div>
       </div>
     </form>
 
@@ -190,6 +218,17 @@
     const TOPIC_CMD    = "smartgreenhouse/project01/cmd";
     const TOPIC_CONFIG = "smartgreenhouse/project01/config";
 
+    const DEFAULT_CFG = {
+      kOn: 29.0,
+      kOff: 28.0,
+      fOn: 65.0,
+      fOff: 70.0,
+      aOn: 30.0,
+      aOff: 25.0
+    };
+    const HISTERESIS_MIN_SUHU   = 0.5;
+    const HISTERESIS_MIN_LEMBAB = 1.0;
+
     const connBadge     = document.getElementById("conn-badge");
     const offlineAlert  = document.getElementById("offline-alert");
     const sensorAlert   = document.getElementById("sensor-alert");
@@ -199,22 +238,30 @@
     const valLembab     = document.getElementById("val-lembab");
     const stKipas       = document.getElementById("st-kipas");
     const subKipas      = document.getElementById("sub-kipas");
+    const limitKipas    = document.getElementById("limit-kipas");
     const stFogger      = document.getElementById("st-fogger");
     const subFogger     = document.getElementById("sub-fogger");
+    const limitFogger   = document.getElementById("limit-fogger");
     const stAlarm       = document.getElementById("st-alarm");
+    const limitAlarm    = document.getElementById("limit-alarm");
     const lastUpdate    = document.getElementById("last-update");
     const tombolKontrol = document.querySelectorAll(".btn-ctrl");
 
-    const configForm = document.getElementById("config-form");
-    const cfgKOn     = document.getElementById("cfg-k-on");
-    const cfgKOff    = document.getElementById("cfg-k-off");
-    const cfgFOn     = document.getElementById("cfg-f-on");
-    const cfgFOff    = document.getElementById("cfg-f-off");
-    const cfgAOn     = document.getElementById("cfg-a-on");
-    const cfgAOff    = document.getElementById("cfg-a-off");
-    const cfgStatus  = document.getElementById("cfg-status");
-    const btnSaveCfg = document.getElementById("btn-save-cfg");
-    const cfgInputs  = document.querySelectorAll(".cfg-input");
+    const configForm      = document.getElementById("config-form");
+    const activeCfgBanner = document.getElementById("active-cfg-banner");
+    const aktifKBadge     = document.getElementById("aktif-k-badge");
+    const aktifFBadge     = document.getElementById("aktif-f-badge");
+    const aktifABadge     = document.getElementById("aktif-a-badge");
+    const cfgKOn          = document.getElementById("cfg-k-on");
+    const cfgKOff         = document.getElementById("cfg-k-off");
+    const cfgFOn          = document.getElementById("cfg-f-on");
+    const cfgFOff         = document.getElementById("cfg-f-off");
+    const cfgAOn          = document.getElementById("cfg-a-on");
+    const cfgAOff         = document.getElementById("cfg-a-off");
+    const cfgStatus       = document.getElementById("cfg-status");
+    const btnResetCfg     = document.getElementById("btn-reset-cfg");
+    const btnSaveCfg      = document.getElementById("btn-save-cfg");
+    const cfgInputs       = document.querySelectorAll(".cfg-input");
 
     let statusESP = null;
     let sensorSedangError = false;
@@ -222,6 +269,8 @@
     let formCfgSudahDiisi = false;
     let formCfgSedangDiedit = false;
     let menungguKonfirmasiCfg = false;
+    let cfgSeqTerakhir = null;
+    let cfgSeqSaatKirim = null;
 
     function parseAngkaValid(nilai) {
       if (typeof nilai === "number") {
@@ -232,6 +281,38 @@
         return Number.isFinite(hasil) ? hasil : null;
       }
       return null;
+    }
+
+    function isiKolomKonfig(kOn, kOff, fOn, fOff, aOn, aOff) {
+      cfgKOn.value  = kOn.toFixed(1);
+      cfgKOff.value = kOff.toFixed(1);
+      cfgFOn.value  = fOn.toFixed(1);
+      cfgFOff.value = fOff.toFixed(1);
+      cfgAOn.value  = aOn.toFixed(1);
+      cfgAOff.value = aOff.toFixed(1);
+    }
+
+    function perbaruiKeteranganBatasAktif(kOn, kOff, fOn, fOff, aOn, aOff) {
+      const kOnStr  = kOn.toFixed(1);
+      const kOffStr = kOff.toFixed(1);
+      const fOnStr  = fOn.toFixed(1);
+      const fOffStr = fOff.toFixed(1);
+      const aOnStr  = aOn.toFixed(1);
+      const aOffStr = aOff.toFixed(1);
+
+      limitKipas.textContent  = `Batas: ON > ${kOnStr} °C | OFF < ${kOffStr} °C`;
+      limitFogger.textContent = `Batas: ON < ${fOnStr} % | OFF > ${fOffStr} %`;
+      limitAlarm.textContent  = `Batas: ON > ${aOnStr} °C | OFF < ${aOffStr} °C`;
+
+      aktifKBadge.textContent = `Aktif: >${kOnStr} / <${kOffStr}°C`;
+      aktifFBadge.textContent = `Aktif: <${fOnStr} / >${fOffStr}%`;
+      aktifABadge.textContent = `Aktif: >${aOnStr} / <${aOffStr}°C`;
+
+      activeCfgBanner.innerHTML =
+        `<strong>Batas ON/OFF Terbaru:</strong> ` +
+        `Kipas (ON &gt; ${kOnStr} °C, OFF &lt; ${kOffStr} °C) &bull; ` +
+        `Fogger (ON &lt; ${fOnStr} %, OFF &gt; ${fOffStr} %) &bull; ` +
+        `Alarm Malam (ON &gt; ${aOnStr} °C, OFF &lt; ${aOffStr} °C)`;
     }
 
     function setPesanKonfig(teks, kelas) {
@@ -248,10 +329,12 @@
       cfgInputs.forEach(inp => {
         inp.disabled = !espSiap;
       });
+      btnResetCfg.disabled = !espSiap;
       btnSaveCfg.disabled = !espSiap;
     }
 
-    function sinkronFormKonfig(cfg) {
+    function sinkronFormKonfig(data) {
+      const cfg = data.cfg;
       if (!cfg || typeof cfg !== "object") return;
       const kOn  = parseAngkaValid(cfg.kOn);
       const kOff = parseAngkaValid(cfg.kOff);
@@ -261,21 +344,51 @@
       const aOff = parseAngkaValid(cfg.aOff);
       if ([kOn, kOff, fOn, fOff, aOn, aOff].some(v => v === null)) return;
 
-      if (!formCfgSudahDiisi || !formCfgSedangDiedit) {
-        cfgKOn.value  = kOn.toFixed(1);
-        cfgKOff.value = kOff.toFixed(1);
-        cfgFOn.value  = fOn.toFixed(1);
-        cfgFOff.value = fOff.toFixed(1);
-        cfgAOn.value  = aOn.toFixed(1);
-        cfgAOff.value = aOff.toFixed(1);
-        formCfgSudahDiisi = true;
+      // Selalu perbarui label keterangan batas ON/OFF aktif terbaru di kartu & banner
+      perbaruiKeteranganBatasAktif(kOn, kOff, fOn, fOff, aOn, aOff);
 
-        if (menungguKonfirmasiCfg) {
-          menungguKonfirmasiCfg = false;
-          setPesanKonfig("Tersimpan di ESP32 dan aktif sekarang.", "ok");
-        } else if (!formCfgSedangDiedit) {
-          setPesanKonfig("Tersinkron dengan batas aktif di ESP32.", "");
+      const seq = parseAngkaValid(data.cfgSeq);
+      const cfgOk = (data.cfgOk !== false);
+      const revisiBaru = (seq !== null && cfgSeqTerakhir !== null && seq !== cfgSeqTerakhir);
+
+      if (menungguKonfirmasiCfg) {
+        const balasanTiba = (seq === null) || (seq !== cfgSeqSaatKirim);
+        if (!balasanTiba) {
+          return;
         }
+        menungguKonfirmasiCfg = false;
+        if (seq !== null) cfgSeqTerakhir = seq;
+
+        if (!formCfgSedangDiedit) {
+          isiKolomKonfig(kOn, kOff, fOn, fOff, aOn, aOff);
+          formCfgSudahDiisi = true;
+        }
+
+        if (cfgOk) {
+          setPesanKonfig("Tersimpan di ESP32 dan aktif sekarang.", "ok");
+        } else {
+          setPesanKonfig("Ditolak ESP32 (rentang atau histeresis minimal tidak valid). Batas aktif dipertahankan.", "err");
+        }
+        return;
+      }
+
+      if (seq !== null) {
+        cfgSeqTerakhir = seq;
+      }
+
+      if (!formCfgSudahDiisi || !formCfgSedangDiedit) {
+        isiKolomKonfig(kOn, kOff, fOn, fOff, aOn, aOff);
+        formCfgSudahDiisi = true;
+      }
+
+      if (revisiBaru) {
+        if (cfgOk) {
+          setPesanKonfig("Batas aktif diperbarui di ESP32.", "ok");
+        } else {
+          setPesanKonfig("Revisi batas ditolak ESP32; nilai lama tetap dipakai.", "err");
+        }
+      } else if (!formCfgSedangDiedit) {
+        setPesanKonfig("Tersinkron dengan batas aktif di ESP32.", "");
       }
     }
 
@@ -285,6 +398,21 @@
         menungguKonfirmasiCfg = false;
         setPesanKonfig("Ada perubahan belum disimpan.", "warn");
       });
+    });
+
+    btnResetCfg.addEventListener("click", () => {
+      isiKolomKonfig(
+        DEFAULT_CFG.kOn,
+        DEFAULT_CFG.kOff,
+        DEFAULT_CFG.fOn,
+        DEFAULT_CFG.fOff,
+        DEFAULT_CFG.aOn,
+        DEFAULT_CFG.aOff
+      );
+      formCfgSudahDiisi = true;
+      formCfgSedangDiedit = true;
+      menungguKonfirmasiCfg = false;
+      setPesanKonfig("Nilai default diisi di form. Tekan Simpan Batas ke ESP32 untuk menerapkan.", "warn");
     });
 
     configForm.addEventListener("submit", (event) => {
@@ -302,39 +430,50 @@
         setPesanKonfig("Semua kolom batas wajib berupa angka.", "err");
         return;
       }
-      if (kOn < -40 || kOn > 80 || kOff < -40 || kOff > 80 ||
-          aOn < -40 || aOn > 80 || aOff < -40 || aOff > 80) {
+
+      const kOn10       = Math.round(kOn * 10);
+      const kOff10      = Math.round(kOff * 10);
+      const fOn10       = Math.round(fOn * 10);
+      const fOff10      = Math.round(fOff * 10);
+      const aOn10       = Math.round(aOn * 10);
+      const aOff10      = Math.round(aOff * 10);
+      const minSuhu10   = Math.round(HISTERESIS_MIN_SUHU * 10);
+      const minLembab10 = Math.round(HISTERESIS_MIN_LEMBAB * 10);
+
+      if (kOn10 < -400 || kOn10 > 800 || kOff10 < -400 || kOff10 > 800 ||
+          aOn10 < -400 || aOn10 > 800 || aOff10 < -400 || aOff10 > 800) {
         setPesanKonfig("Batas suhu DHT22 harus antara -40.0 sampai 80.0 °C.", "err");
         return;
       }
-      if (fOn < 0 || fOn > 100 || fOff < 0 || fOff > 100) {
+      if (fOn10 < 0 || fOn10 > 1000 || fOff10 < 0 || fOff10 > 1000) {
         setPesanKonfig("Batas kelembaban harus antara 0.0 sampai 100.0 %.", "err");
         return;
       }
-      if (!(kOn > kOff)) {
-        setPesanKonfig("Kipas: Batas ON harus lebih besar dari Batas OFF.", "err");
+      if ((kOn10 - kOff10) < minSuhu10) {
+        setPesanKonfig("Kipas: Batas ON harus lebih tinggi minimal 0.5 °C dari Batas OFF.", "err");
         return;
       }
-      if (!(fOff > fOn)) {
-        setPesanKonfig("Fogger: Batas OFF harus lebih besar dari Batas ON.", "err");
+      if ((fOff10 - fOn10) < minLembab10) {
+        setPesanKonfig("Fogger: Batas OFF harus lebih tinggi minimal 1.0 % dari Batas ON.", "err");
         return;
       }
-      if (!(aOn > aOff)) {
-        setPesanKonfig("Alarm Malam: Batas ON harus lebih besar dari Batas OFF.", "err");
+      if ((aOn10 - aOff10) < minSuhu10) {
+        setPesanKonfig("Alarm Malam: Batas ON harus lebih tinggi minimal 0.5 °C dari Batas OFF.", "err");
         return;
       }
 
       const payload = JSON.stringify({
-        kOn: Number(kOn.toFixed(1)),
-        kOff: Number(kOff.toFixed(1)),
-        fOn: Number(fOn.toFixed(1)),
-        fOff: Number(fOff.toFixed(1)),
-        aOn: Number(aOn.toFixed(1)),
-        aOff: Number(aOff.toFixed(1))
+        kOn: Number((kOn10 / 10).toFixed(1)),
+        kOff: Number((kOff10 / 10).toFixed(1)),
+        fOn: Number((fOn10 / 10).toFixed(1)),
+        fOff: Number((fOff10 / 10).toFixed(1)),
+        aOn: Number((aOn10 / 10).toFixed(1)),
+        aOff: Number((aOff10 / 10).toFixed(1))
       });
 
       formCfgSedangDiedit = false;
       menungguKonfirmasiCfg = true;
+      cfgSeqSaatKirim = cfgSeqTerakhir;
       setPesanKonfig("Mengirim batas baru ke ESP32...", "warn");
       client.publish(TOPIC_CONFIG, payload, { qos: 0, retain: false });
     });
@@ -454,7 +593,7 @@
           }
 
           waktuDataTerakhir = new Date().toLocaleTimeString("id-ID");
-          sinkronFormKonfig(data.cfg);
+          sinkronFormKonfig(data);
 
           if (data.error === true) {
             sensorSedangError = true;
